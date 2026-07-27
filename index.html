@@ -1591,6 +1591,17 @@
                                     </div>
                                 </div>
                             </div>
+                            <div id="duration-section" style="flex: 1; display: flex; align-items: center; gap: 12px;">
+                                <label class="form-label" style="min-width: 90px; width: 90px;">Duration</label>
+                                <div class="field-input-wrapper">
+                                    <div class="btn-group">
+                                        <button type="button" class="form-btn" data-duration="brief">Brief</button>
+                                        <button type="button" class="form-btn" data-duration="moderate">Moderate</button>
+                                        <button type="button" class="form-btn" data-duration="long">Long</button>
+                                        <button type="button" class="form-btn btn-active" data-duration="unknown">Unknown</button>
+                                    </div>
+                                </div>
+                            </div>
                             <div id="created-section" style="flex: 1; display: none; align-items: center; gap: 12px;">
                                 <label class="form-label" id="created-label" style="min-width: 90px; width: 90px;">Created</label>
                                 <div class="field-input-wrapper">
@@ -1855,6 +1866,7 @@
                 if (Array.isArray(this.recurrence)) {
                     this.recurrence = { freq: [], days: this.recurrence, period: [] };
                 }
+                this.duration = data.duration || 'unknown';
                 this.parent = data.parent || '';
                 this.children = data.children || [];
                 this.completed = data.completed || false;
@@ -1880,6 +1892,7 @@
                     topic: this.topic,
                     category: this.category,
                     priority: this.priority,
+                    duration: this.duration,
                     startsOn: this.startsOn,
                     endsOn: this.endsOn,
                     description: this.description,
@@ -1998,6 +2011,7 @@
                 this.currentEditingSeqno = null;
                 this.selectedMode = 'Task';
                 this.selectedPriority = 'Normal';
+                this.selectedDuration = 'unknown';
                 this.cardView = 'active';
                 this.draggedElement = null;
                 this.undoStack = [];
@@ -2785,6 +2799,15 @@
                     });
                 });
 
+                // Duration buttons
+                document.querySelectorAll('[data-duration]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('[data-duration]').forEach(b => b.classList.remove('btn-active'));
+                        e.target.classList.add('btn-active');
+                        this.selectedDuration = e.target.dataset.duration;
+                    });
+                });
+
                 // Toggle buttons
                 document.querySelectorAll('[data-toggle]').forEach(btn => {
                     btn.addEventListener('click', (e) => {
@@ -3229,6 +3252,10 @@
                 document.querySelector('[data-priority="Normal"]').classList.add('btn-active');
                 this.selectedPriority = 'Normal';
 
+                document.querySelectorAll('[data-duration]').forEach(b => b.classList.remove('btn-active'));
+                document.querySelector('[data-duration="unknown"]').classList.add('btn-active');
+                this.selectedDuration = 'unknown';
+
                 // Reset toggle buttons and hide all containers
                 document.querySelectorAll('[data-toggle]').forEach(btn => btn.classList.remove('active'));
                 document.getElementById('tags-container').classList.add('is-hidden');
@@ -3350,6 +3377,15 @@
                 if (priorityBtn) {
                     priorityBtn.classList.add('btn-active');
                     this.selectedPriority = card.priority;
+                }
+
+                // Set duration
+                document.querySelectorAll('[data-duration]').forEach(b => b.classList.remove('btn-active'));
+                const cardDuration = card.duration || 'unknown';
+                const durationBtn = document.querySelector(`[data-duration="${cardDuration}"]`);
+                if (durationBtn) {
+                    durationBtn.classList.add('btn-active');
+                    this.selectedDuration = cardDuration;
                 }
 
                 const tagsContainer = document.getElementById('tags-items');
@@ -4168,6 +4204,7 @@
                         topic,
                         category,
                         priority: this.selectedPriority,
+                        duration: this.selectedDuration,
                         startsOn,
                         endsOn,
                         description,
@@ -4214,6 +4251,11 @@
                     document.querySelectorAll('[data-priority]').forEach(b => b.classList.remove('btn-active'));
                     document.querySelector('[data-priority="Normal"]').classList.add('btn-active');
                     this.selectedPriority = 'Normal';
+
+                    // Reset duration to unknown
+                    document.querySelectorAll('[data-duration]').forEach(b => b.classList.remove('btn-active'));
+                    document.querySelector('[data-duration="unknown"]').classList.add('btn-active');
+                    this.selectedDuration = 'unknown';
 
                     // Reset toggle buttons and hide all containers
                     document.querySelectorAll('[data-toggle]').forEach(btn => btn.classList.remove('active'));
@@ -4594,6 +4636,14 @@
                         <button class="card-priority badge-${card.priority.toLowerCase()} btn-cycle-priority" data-seqno="${card.seqno}" title="Click to cycle priority">${card.priority}</button>
                     </span>
                 `;
+                if (card.duration && card.duration !== 'unknown') {
+                    html += `
+                        <span style="display: flex; align-items: center;">
+                            <span class="card-field-label">dur:</span>
+                            <span class="card-field-value">${this.escapeHtml(card.duration)}</span>
+                        </span>
+                    `;
+                }
                 if (card.startsOn) {
                     html += `
                         <span style="display: flex; align-items: center;">
